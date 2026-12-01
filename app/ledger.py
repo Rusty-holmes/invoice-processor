@@ -31,14 +31,42 @@ def init():
             total REAL, currency TEXT, po_number TEXT, po_match TEXT,
             decision TEXT, final_decision TEXT, note TEXT, result TEXT, actor TEXT)""")
         c.execute("""CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, actor TEXT, action TEXT, invoice_id INTEGER, detail TEXT, prev TEXT, hash TEXT)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS uploaded_vendors(id TEXT PRIMARY KEY, name TEXT NOT NULL, aliases TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL, tax_rate REAL)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS uploaded_pos(po_number TEXT PRIMARY KEY, vendor_id TEXT NOT NULL, description TEXT NOT NULL, amount REAL NOT NULL, currency TEXT NOT NULL)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS uploaded_po_lines(po_number TEXT NOT NULL, line_no INTEGER NOT NULL, description TEXT NOT NULL, qty REAL NOT NULL, unit_price REAL NOT NULL, amount REAL NOT NULL, received_qty REAL, PRIMARY KEY(po_number,line_no))""")
 
-def vendors(): return json.loads((DATA / "vendors.json").read_text())
+def uploaded_procurement():
+    with conn() as c:
+        return c.execute("SELECT COUNT(*) FROM uploaded_pos").fetchone()[0] > 0
+
+def replace_procurement(vendors_, pos_, lines_):
+    """Replace only the active ledger's procurement data (session DB in public demo mode)."""
+    with conn() as c:
+        c.execute("DELETE FROM uploaded_po_lines"); c.execute("DELETE FROM uploaded_pos"); c.execute("DELETE FROM uploaded_vendors")
+        c.executemany("INSERT INTO uploaded_vendors(id,name,aliases,status,tax_rate) VALUES(?,?,?,?,?)",
+                      [(v["id"], v["name"], json.dumps(v.get("aliases", [])), v["status"], v.get("tax_rate")) for v in vendors_])
+        c.executemany("INSERT INTO uploaded_pos(po_number,vendor_id,description,amount,currency) VALUES(?,?,?,?,?)",
+                      [(p["po_number"], p["vendor_id"], p["description"], p["amount"], p["currency"]) for p in pos_])
+        c.executemany("INSERT INTO uploaded_po_lines(po_number,line_no,description,qty,unit_price,amount,received_qty) VALUES(?,?,?,?,?,?,?)",
+                      [(x["po_number"], x["line_no"], x["description"], x["qty"], x["unit_price"], x["amount"], x.get("received_qty")) for x in lines_])
+
+def vendors():
+    if uploaded_procurement():
+        with conn() as c: rows = c.execute("SELECT * FROM uploaded_vendors ORDER BY name").fetchall()
+        return [{"id": r["id"], "name": r["name"], "aliases": json.loads(r["aliases"]), "status": r["status"], "tax_rate": r["tax_rate"]} for r in rows]
+    return json.loads((DATA / "vendors.json").read_text())
 def config(): return json.loads((DATA / "config.json").read_text())
 def pos():
+    if uploaded_procurement():
+        with conn() as c: rows = c.execute("SELECT * FROM uploaded_pos ORDER BY po_number").fetchall()
+        return {r["po_number"]: {**dict(r), "amount": float(r["amount"])} for r in rows}
     with open(DATA / "purchase_orders.csv") as f:
         return {r["po_number"]: {**r, "amount": float(r["amount"])} for r in csv.DictReader(f)}
 
 def po_lines(po):
+    if uploaded_procurement():
+        with conn() as c: rows = c.execute("SELECT * FROM uploaded_po_lines WHERE po_number=? ORDER BY line_no", (po,)).fetchall()
+        return [{"line_no": r["line_no"], "description": r["description"], "qty": r["qty"], "unit_price": r["unit_price"], "amount": r["amount"]} for r in rows]
     with open(DATA / "purchase_order_lines.csv") as f:
         return [{"line_no": int(r["line_no"]), "description": r["description"], "qty": float(r["qty"]), "unit_price": float(r["unit_price"]), "amount": float(r["amount"])}
                 for r in csv.DictReader(f) if r["po_number"] == po]
@@ -86,6 +114,9 @@ def get(i):
     return dict(r) if r else None
 
 def receipts(po):
+    if uploaded_procurement():
+        with conn() as c: rows = c.execute("SELECT line_no,received_qty FROM uploaded_po_lines WHERE po_number=? AND received_qty IS NOT NULL", (po,)).fetchall()
+        return {int(r["line_no"]): float(r["received_qty"]) for r in rows}
     p = DATA / "goods_receipts.csv"
     if not p.exists(): return {}
     with open(p) as f: return {int(r["line_no"]): float(r["received_qty"]) for r in csv.DictReader(f) if r["po_number"] == po}

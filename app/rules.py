@@ -76,8 +76,10 @@ def evaluate(fields, lines, items, file_hash, as_of, cfg, trace, exclude_id=None
     vendor_ok = False
     if kind == "exact" and v["status"] == "approved":
         vendor_ok = True; out.update(vendor_id=v["id"], vendor_name=v["name"]); T("Vendor", "pass", f"Matched approved vendor {v['name']} ({v['id']})")
-    elif kind == "exact":
+    elif kind == "exact" and v["status"] in ("blocked", "suspended"):
         out.update(vendor_id=v["id"], vendor_name=v["name"]); T("Vendor", "fail", f"{v['name']} is {v['status']}"); why("reject", f"Vendor {v['name']} is {v['status']}. Do not pay.")
+    elif kind == "exact":
+        out.update(vendor_id=v["id"], vendor_name=v["name"]); T("Vendor", "fail", f"{v['name']} is not approved (status: {v['status']})"); why("review", f"Vendor {v['name']} is not marked approved. Procurement must confirm its status before payment.")
     elif kind == "lookalike":
         out["vendor_name"] = raw; T("Vendor", "fail", f"'{raw}' is {int(ratio*100)}% similar to approved vendor {v['name']} but not the same name")
         why("review", f"Possible lookalike of approved vendor {v['name']}. Confirm the vendor's identity before processing.")

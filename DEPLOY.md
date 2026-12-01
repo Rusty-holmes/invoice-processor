@@ -17,11 +17,15 @@ Recommended: **Render free web service** + a free pinger. Facts below come from 
 4. Open it, click **Run full demo**. All 13 rows should appear (the scanned one shows REVIEW with "OCR not installed" unless you enable remote OCR below).
 5. **Keep it awake:** create a free monitor at UptimeRobot or cron-job.org that requests `https://YOUR-URL/healthz` every 10 minutes. Without this the first visitor (maybe your interviewer) waits a minute.
 
-## Optional: make the scanned sample work online
-Local OCR is too big for 512 MB, so use Gemini as a remote OCR (free key at aistudio.google.com/apikey; check current free limits). In Render, Environment tab, add:
-`OCR_PROVIDER=gemini` and `GEMINI_API_KEY=...` (secret). The scan is transcribed remotely, then goes through the same rules and checks. I could not test this path without a key, so try it before your demo and treat the scan sample as a bonus.
-Optional LLM fallback for odd layouts: `LLM_PROVIDER=groq` and `GROQ_API_KEY=...` (or `gemini`, `huggingface`).
-Keys are secrets: never commit them. A per-IP limit (`RATE_LIMIT_PER_HOUR`, default 150) stops strangers burning your free quota.
+## Turn on Gemini OCR and LLM
+The Render Blueprint selects Gemini for remote OCR on scanned invoices and for LLM extraction when rules miss a required field. To activate both, create a Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey), then open the existing Render service's **Environment** page and add `GEMINI_API_KEY` as a secret. Save and redeploy. The app status will show the missing-key state until this is set, then `gemini (remote)` for OCR and `gemini` for LLM.
+
+Gemini receives scanned invoice PDFs for OCR and extracted invoice text for LLM fallback. Use demo invoices only. Google's Gemini API free tier may use submitted content to improve its products; review Google's current [pricing and data-use terms](https://ai.google.dev/gemini-api/docs/pricing/). Never commit the key. A per-IP limit (`RATE_LIMIT_PER_HOUR`, default 150) limits API use.
+
+## Upload purchase orders
+In the app's **Purchase orders** card, download `purchase_orders_template.csv`, fill it in, choose the CSV, and click **Import POs** before processing invoices. Required columns are `po_number`, `vendor_name`, `vendor_status`, `po_description`, `po_amount`, and `currency`. Vendor status must be `approved`, `pending`, `blocked`, or `suspended`; pending vendors go to review, while blocked/suspended vendors are rejected. One row can represent a bundled PO; use repeated PO rows with consistent PO details to include line items. Optional columns include vendor ID, aliases (separate multiple aliases with semicolons), tax rate, line number/description, quantity, unit price, line amount, and received quantity.
+
+In public demo mode, uploaded procurement data is private to that browser's session and replaces the sample procurement list for that session. Import before processing invoices. To replace an import after processing, reset that browser's demo ledger first. Like the invoice history, uploads live on Render's ephemeral disk and can be cleared by a restart or redeploy.
 
 ## How it behaves with many visitors
 Each visitor gets their own ledger (cookie-based), so an interviewer's demo is not disturbed by anyone else. Old session files are deleted after 3 days.

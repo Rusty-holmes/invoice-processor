@@ -39,7 +39,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
  <div id="out"></div>
  <div class="card"><h2>History <a class="sm" href="/api/export/approved.csv">Export approved (CSV)</a> · <a class="sm" href="/api/export/approved.json">JSON</a> ·  <span class="mu sm">click a row for the full trace</span></h2><div class="wrap"><table id="hist"></table></div></div>
 </div>
-<div><div class="card"><h2>Purchase orders</h2><div id="pos"></div></div>
+<div><div class="card"><h2>Purchase orders</h2>
+ <p class="sm mu">Upload a procurement CSV before processing invoices. Use one row per PO, or one row per PO line. This browser has its own private demo data; free-host restarts can clear it.</p>
+ <p class="sm mu">Required: <code>po_number, vendor_name, vendor_status, po_description, po_amount, currency</code>. Optional vendor and line columns are in the template.</p>
+ <div class="row sm"><label class="btn">Choose PO CSV<input type="file" id="po-file" accept=".csv,text/csv"></label><button id="po-import" type="button">Import POs</button><a class="sm" href="/static/purchase_orders_template.csv" download>Download template</a></div>
+ <div id="po-note" class="sm mu" role="status" style="margin:8px 0"></div><div id="pos"></div></div>
 <div class="card sm mu"><b>Decision meaning</b><br><span class="APPROVE">APPROVE</span> all checks passed.<br><span class="REVIEW">REVIEW</span> a person must look; use the buttons in History.<br><span class="REJECT">REJECT</span> do not pay (duplicate, blocked vendor).</div></div>
 </main>
 <script>
@@ -73,6 +77,8 @@ $("demo").onclick=()=>run(async()=>{const d=await j("/api/demo",{method:"POST"})
 $("runs").onclick=()=>run(async()=>{const r=await j("/api/process-sample/"+encodeURIComponent($("sample").value),{method:"POST"});sel=r.id;render(r)});
 $("reset").onclick=()=>run(async()=>{await j("/api/reset",{method:"POST"});$("out").innerHTML=""});
 $("connect-email").onclick=()=>{const note=$("email-note"),open=note.hidden;note.hidden=!open;$("connect-email").setAttribute("aria-expanded",String(open))};
+$("po-file").onchange=()=>{$("po-note").textContent=""};
+$("po-import").onclick=()=>run(async()=>{const f=$("po-file").files[0];if(!f)throw new Error("Choose a PO CSV first");const fd=new FormData();fd.append("file",f);const r=await j("/api/pos/import",{method:"POST",body:fd});$("po-note").textContent=`Imported ${r.purchase_orders} POs, ${r.vendors} vendors and ${r.lines} line items. Upload invoices after this.`;$("po-file").value="";await refresh()});
 async function up(f){if(!f)return;run(async()=>{const fd=new FormData();fd.append("file",f);const r=await j("/api/process",{method:"POST",body:fd});sel=r.id;render(r)})}
 $("file").onchange=e=>up(e.target.files[0]);
 const d=$("drop");d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");d.ondrop=e=>{e.preventDefault();d.classList.remove("on");up(e.dataTransfer.files[0])};

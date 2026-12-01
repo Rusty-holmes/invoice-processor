@@ -12,7 +12,11 @@ def local_available():
 
 def remote_configured(): return bool(os.getenv("GEMINI_API_KEY")) and os.getenv("OCR_PROVIDER", "").lower() in ("gemini", "auto")
 def available(): return local_available() or remote_configured()
-def engine(): return "local" if local_available() else "gemini (remote)" if remote_configured() else "off"
+def engine():
+    if local_available(): return "local"
+    if remote_configured(): return "gemini (remote)"
+    if os.getenv("OCR_PROVIDER", "").lower() in ("gemini", "auto"): return "off (missing GEMINI_API_KEY)"
+    return "off"
 
 def remote_gemini(data: bytes):
     """Low-memory option for small free hosts: ask Gemini (free tier) to transcribe the scan. The transcript still goes through the same rules and checks."""

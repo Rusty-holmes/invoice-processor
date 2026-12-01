@@ -8,6 +8,11 @@ services:
     envVars:
       - key: RATE_LIMIT_PER_HOUR
         value: "150"
-      # Optional free LLM / OCR fallbacks. Add the key as a secret in the Render dashboard:
-      # - key: LLM_PROVIDER      value: groq
-      # - key: GROQ_API_KEY      sync: false
+      - key: OCR_PROVIDER
+        value: gemini
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      # Existing Blueprint services need GEMINI_API_KEY added manually in Render's
+      # Environment page. Never commit the key. Without it, both features stay off.

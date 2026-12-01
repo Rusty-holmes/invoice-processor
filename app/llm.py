@@ -14,7 +14,13 @@ TEXT:
 """
 
 def providers(): return [p.strip() for p in (os.getenv("LLM_PROVIDER") or "").lower().split(",") if p.strip() and p.strip() != "off"]
-def provider(): return ",".join(providers()) or None
+def provider():
+    configured = providers()
+    if not configured: return None
+    missing = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY", "hf": "HF_TOKEN", "huggingface": "HF_TOKEN"}
+    active = [p for p in configured if p not in missing or os.getenv(missing[p])]
+    if active: return ",".join(active)
+    return "off (missing " + ", ".join(dict.fromkeys(missing[p] for p in configured if p in missing)) + ")"
 
 def _openai_style(url, key, model, prompt):
     r = httpx.post(url, headers={"Authorization": "Bearer " + key}, timeout=90,

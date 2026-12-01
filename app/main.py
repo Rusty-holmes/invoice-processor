@@ -52,7 +52,7 @@ async def session_and_limits(request: Request, call_next):
         sid = request.cookies.get("sid"); new = not (sid and re.fullmatch(r"[a-f0-9]{32}", sid))
         if new: sid = uuid.uuid4().hex; ledger.cleanup_sessions()
         ledger.use_session(sid)
-    if request.method == "POST" and path.startswith(("/api/process", "/api/demo")):   # protects free LLM quotas from abuse
+    if request.method == "POST" and path.startswith(("/api/process", "/api/demo", "/api/pos/import")):   # protects free APIs and upload resources from abuse
         ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
         HITS[ip] = [t for t in HITS[ip] if time.time() - t < 3600]
         if len(HITS[ip]) >= RATE: return JSONResponse({"detail": "Rate limit reached for this hour. Please try again later."}, 429)
@@ -117,6 +117,70 @@ def export_json(): return _records()
 
 IMPORTS = {"pos": ("purchase_orders.csv", "po_number,vendor_id,description,amount,currency"), "po_lines": ("purchase_order_lines.csv", "po_number,line_no,description,qty,unit_price,amount"),
            "receipts": ("goods_receipts.csv", "po_number,line_no,received_qty")}
+
+@app.post("/api/pos/import")
+async def import_pos_csv(file: UploadFile = File(...)):
+    """Import one session-private CSV; a row can describe a bundled PO or one PO line."""
+    if AUTH: need("admin")
+    body = await file.read()
+    if len(body) > 2 * 1024 * 1024: raise HTTPException(413, "PO CSV must be 2 MB or smaller")
+    try: rows = list(csv.DictReader(io.StringIO(body.decode("utf-8-sig"))))
+    except UnicodeDecodeError: raise HTTPException(400, "Save the PO template as UTF-8 CSV")
+    required = {"po_number", "vendor_name", "vendor_status", "po_description", "po_amount", "currency"}
+    if not rows or not rows[0] or required - set(rows[0]):
+        raise HTTPException(400, "CSV needs columns: " + ", ".join(sorted(required)))
+    if len(rows) > 5000: raise HTTPException(413, "PO CSV is limited to 5,000 rows")
+    def number(value, field, rowno, optional=False):
+        if (value is None or not str(value).strip()) and optional: return None
+        try: n = float(str(value).replace(",", "").strip())
+        except (TypeError, ValueError): raise HTTPException(400, f"Row {rowno}: {field} must be numeric")
+        if not __import__("math").isfinite(n) or n < 0: raise HTTPException(400, f"Row {rowno}: {field} must be a non-negative number")
+        return n
+    vendors_by_id, vendor_name_ids, pos_by_no, line_rows = {}, {}, {}, {}
+    for n, raw in enumerate(rows, 2):
+        r = {(k or "").strip().lower(): (v or "").strip() for k, v in raw.items()}
+        pn = r.get("po_number", "").upper()
+        name = r.get("vendor_name", "")
+        status = r.get("vendor_status", "").lower()
+        desc = r.get("po_description", "")
+        currency = r.get("currency", "").upper()
+        if not pn or not name or not desc: raise HTTPException(400, f"Row {n}: PO number, vendor name and PO description are required")
+        if status not in {"approved", "pending", "blocked", "suspended"}: raise HTTPException(400, f"Row {n}: vendor_status must be approved, pending, blocked or suspended")
+        if not re.fullmatch(r"[A-Z]{3}", currency): raise HTTPException(400, f"Row {n}: currency must be a 3-letter code such as USD or INR")
+        amount = number(r.get("po_amount"), "po_amount", n)
+        vid = r.get("vendor_id") or ("UP-" + hashlib.sha1(name.casefold().encode()).hexdigest()[:10].upper())
+        aliases = [a.strip() for a in r.get("aliases", "").split(";") if a.strip()]
+        tax = number(r.get("tax_rate"), "tax_rate", n, optional=True)
+        vendor = {"id": vid, "name": name, "aliases": aliases, "status": status, "tax_rate": tax}
+        oldv = vendors_by_id.get(vid)
+        if oldv and oldv != vendor: raise HTTPException(400, f"Row {n}: vendor {vid} has inconsistent details")
+        other_id = vendor_name_ids.get(name.casefold())
+        if other_id and other_id != vid: raise HTTPException(400, f"Row {n}: vendor name {name!r} maps to more than one vendor_id")
+        vendors_by_id[vid] = vendor; vendor_name_ids[name.casefold()] = vid
+        po = {"po_number": pn, "vendor_id": vid, "description": desc, "amount": amount, "currency": currency}
+        oldp = pos_by_no.get(pn)
+        if oldp and oldp != po: raise HTTPException(400, f"Row {n}: repeated rows for {pn} must keep the same vendor, description, amount and currency")
+        pos_by_no[pn] = po
+        line_no, line_desc = r.get("line_no", ""), r.get("line_description", "")
+        detail = [line_no, line_desc, r.get("qty", ""), r.get("unit_price", ""), r.get("line_amount", "")]
+        if any(detail):
+            if not all(detail[:2]) or any(not x for x in detail[2:]): raise HTTPException(400, f"Row {n}: PO lines need line_no, line_description, qty, unit_price and line_amount")
+            try: ln = int(line_no)
+            except ValueError: raise HTTPException(400, f"Row {n}: line_no must be an integer")
+            if ln < 1: raise HTTPException(400, f"Row {n}: line_no must be at least 1")
+            qty, unit, line_amount = number(detail[2], "qty", n), number(detail[3], "unit_price", n), number(detail[4], "line_amount", n)
+            if qty <= 0 or abs(qty * unit - line_amount) > max(0.02, 0.01 * line_amount): raise HTTPException(400, f"Row {n}: qty x unit_price must match line_amount")
+            received = number(r.get("received_qty"), "received_qty", n, optional=True)
+            key = (pn, ln)
+            line = {"po_number": pn, "line_no": ln, "description": line_desc, "qty": qty, "unit_price": unit, "amount": line_amount, "received_qty": received}
+            if key in line_rows and line_rows[key] != line: raise HTTPException(400, f"Row {n}: duplicate line {ln} on {pn}")
+            line_rows[key] = line
+    if not pos_by_no: raise HTTPException(400, "No purchase orders found")
+    ledger.init()
+    if ledger.history(): raise HTTPException(409, "Reset this browser's demo ledger before replacing purchase orders")
+    ledger.replace_procurement(list(vendors_by_id.values()), list(pos_by_no.values()), list(line_rows.values()))
+    ledger.audit("import:purchase_orders", None, f"{len(pos_by_no)} POs, {len(vendors_by_id)} vendors, {len(line_rows)} lines")
+    return {"ok": True, "purchase_orders": len(pos_by_no), "vendors": len(vendors_by_id), "lines": len(line_rows)}
 
 @app.post("/api/import/{kind}")
 async def import_data(kind: str, request: Request):
