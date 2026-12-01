@@ -1,0 +1,17 @@
+po_number,line_no,description,qty,unit_price,amount
+PO-1001,1,A4 paper 80gsm box,40,25.00,1000.00
+PO-1001,2,Ink cartridges,30,60.00,1800.00
+PO-1001,3,Ring binders,100,12.00,1200.00
+PO-1002,1,Freight services November,1,12000.00,12000.00
+PO-1003,1,Annual software support,1,8000.00,8000.00
+PO-1004,1,Laptop sleeves,20,50.00,1000.00
+PO-1004,2,USB-C docking hubs,10,100.00,1000.00
+PO-1005,1,Marketing brochures,1,2625.00,2625.00
+PO-1006,1,Business cards,1,2625.00,2625.00
+PO-1007,1,"Ergonomic office chair, mesh back, adjustable lumbar support, black",5,180.00,900.00
+PO-1007,2,"Height adjustable standing desk, 160cm, walnut finish",2,450.00,900.00
+PO-1008,1,Warehouse storage December,1,1800.00,1800.00
+PO-1008,2,Pallet handling December,1,700.00,700.00
+PO-1009,1,27 inch monitor,10,200.00,2000.00
+PO-1010,1,Toner cartridges,20,50.00,1000.00
+PO-2001,1,Printer paper A4,1000,100.00,100000.00

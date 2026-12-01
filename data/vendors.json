@@ -1,0 +1,52 @@
+[
+ {
+  "id": "V001",
+  "name": "Apex Office Supplies Ltd",
+  "aliases": [
+   "Apex Office Supplies"
+  ],
+  "status": "approved",
+  "tax_rate": 0.2
+ },
+ {
+  "id": "V002",
+  "name": "Brightline Logistics Inc",
+  "aliases": [
+   "Brightline Logistics"
+  ],
+  "status": "approved",
+  "tax_rate": 0.0
+ },
+ {
+  "id": "V003",
+  "name": "Corvane IT Services",
+  "aliases": [
+   "Corvane IT"
+  ],
+  "status": "approved",
+  "tax_rate": 0.15
+ },
+ {
+  "id": "V004",
+  "name": "Delta Print Works",
+  "aliases": [],
+  "status": "approved",
+  "tax_rate": 0.2
+ },
+ {
+  "id": "V005",
+  "name": "Halden Cleaning Co",
+  "aliases": [],
+  "status": "suspended",
+  "tax_rate": 0.0
+ },
+ {
+  "id": "V006",
+  "name": "Sharma Stationers Pvt Ltd",
+  "aliases": [
+   "Sharma Stationers"
+  ],
+  "status": "approved",
+  "tax_rate": 0.18
+ }
+]

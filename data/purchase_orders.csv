@@ -1,0 +1,12 @@
+po_number,vendor_id,description,amount,currency
+PO-1001,V001,Office stationery Q4,4800.00,USD
+PO-1002,V002,Freight services November,12000.00,USD
+PO-1003,V003,Annual software support,9200.00,USD
+PO-1004,V003,Laptop accessories,2300.00,USD
+PO-1005,V004,Marketing brochures,3150.00,USD
+PO-1006,V004,Business cards,3150.00,USD
+PO-1007,V001,Office furniture order,2160.00,USD
+PO-1008,V002,Warehousing December,2500.00,USD
+PO-1009,V001,Monitors,2400.00,USD
+PO-1010,V001,Toner supply,1200.00,USD
+PO-2001,V006,Printer paper,118000.00,INR

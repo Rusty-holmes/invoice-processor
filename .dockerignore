@@ -1,0 +1,7 @@
+.git
+.venv
+__pycache__
+data/ledger.db
+data/sessions
+.env
+data/users.json

@@ -1,0 +1,14 @@
+{
+ "tolerance_pct": 2.0,
+ "tolerance_abs": 25.0,
+ "approval_limit": 10000.0,
+ "fuzzy_duplicate_days": 30,
+ "implied_po_min_confidence": 0.85,
+ "vendor_lookalike_ratio": 0.85,
+ "max_invoice_age_days": 365,
+ "default_currency": "USD",
+ "approval_limits": {
+  "USD": 10000,
+  "INR": 1000000
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "name": "AP_IMPORT_V1",
+ "date_format": "%Y-%m-%d",
+ "decimals": 2,
+ "header": [
+  {"column": "vendor_id",      "from": "vendor_id",           "required": true},
+  {"column": "vendor_name",    "from": "vendor_name",         "required": true},
+  {"column": "invoice_number", "from": "fields.invoice_number", "required": true},
+  {"column": "invoice_date",   "from": "fields.invoice_date", "type": "date", "required": true},
+  {"column": "due_date",       "from": "fields.due_date",     "type": "date"},
+  {"column": "po_number",      "from": "po_number"},
+  {"column": "currency",       "from": "fields.currency",     "default": "USD"},
+  {"column": "subtotal",       "from": "fields.subtotal",     "type": "money"},
+  {"column": "tax",            "from": "fields.tax",          "type": "money"},
+  {"column": "total",          "from": "fields.total",        "type": "money", "required": true},
+  {"column": "gstin",          "from": "fields.gstin"}
+ ],
+ "line": [
+  {"column": "line_no",     "from": "#"},
+  {"column": "description", "from": "description"},
+  {"column": "quantity",    "from": "qty",        "type": "number"},
+  {"column": "unit_price",  "from": "unit_price", "type": "money"},
+  {"column": "line_amount", "from": "amount",     "type": "money"},
+  {"column": "po_line",     "from": "po_line"},
+  {"column": "line_source", "from": "source"}
+ ]
+}

@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+data/ledger.db
+data/users.json
+data/sessions/
+.pytest_cache/

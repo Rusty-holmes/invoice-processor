@@ -1,0 +1,110 @@
+{
+ "as_of": "2026-11-20",
+ "samples": [
+  {
+   "file": "01_clean_apex.pdf",
+   "label": "Clean text PDF, explicit PO, exact match",
+   "edge_case": null,
+   "expect": "APPROVE",
+   "expect_without_ocr": "APPROVE"
+  },
+  {
+   "file": "02_split_brightline_1.pdf",
+   "label": "Split PO: invoice 1 of 2",
+   "edge_case": "Split PO billing",
+   "expect": "APPROVE",
+   "expect_without_ocr": "APPROVE"
+  },
+  {
+   "file": "03_split_brightline_2.pdf",
+   "label": "Split PO: invoice 2 of 2 completes the PO",
+   "edge_case": "Split PO billing",
+   "expect": "APPROVE",
+   "expect_without_ocr": "APPROVE"
+  },
+  {
+   "file": "04_overbill_brightline.pdf",
+   "label": "Split PO: extra invoice after PO is fully billed",
+   "edge_case": "Split PO billing",
+   "expect": "REVIEW",
+   "expect_without_ocr": "REVIEW"
+  },
+  {
+   "file": "05_no_po_corvane.pdf",
+   "label": "No PO reference, tax bundled: PO inferred",
+   "edge_case": "Missing / implied PO",
+   "expect": "APPROVE",
+   "expect_without_ocr": "APPROVE"
+  },
+  {
+   "file": "06_ambiguous_delta.pdf",
+   "label": "No PO reference, two POs fit: ambiguous",
+   "edge_case": "Missing / implied PO",
+   "expect": "REVIEW",
+   "expect_without_ocr": "REVIEW"
+  },
+  {
+   "file": "07_duplicate_apex.pdf",
+   "label": "Same invoice re-sent as INV2041 (no hyphen)",
+   "edge_case": "Duplicate, different formatting",
+   "expect": "REJECT",
+   "expect_without_ocr": "REJECT"
+  },
+  {
+   "file": "08_scanned_corvane.pdf",
+   "label": "Scanned image, no text layer (needs OCR)",
+   "edge_case": "Scanned / unreadable",
+   "expect": "APPROVE",
+   "expect_without_ocr": "REVIEW"
+  },
+  {
+   "file": "09_missing_fields_apex.pdf",
+   "label": "No invoice number and no date",
+   "edge_case": "Missing critical fields",
+   "expect": "REVIEW",
+   "expect_without_ocr": "REVIEW"
+  },
+  {
+   "file": "10_lookalike_vendor.pdf",
+   "label": "Vendor name one letter off an approved vendor",
+   "edge_case": "Lookalike vendor",
+   "expect": "REVIEW",
+   "expect_without_ocr": "REVIEW"
+  },
+  {
+   "file": "11_math_error_delta.pdf",
+   "label": "Subtotal + tax does not equal total, and exceeds PO",
+   "edge_case": "Arithmetic + over PO",
+   "expect": "REVIEW",
+   "expect_without_ocr": "REVIEW"
+  },
+  {
+   "file": "12_multiline_items_apex.pdf",
+   "label": "Itemised, long descriptions wrapped over 2 lines (both wrap styles)",
+   "edge_case": "Long / multi-line items",
+   "expect": "APPROVE",
+   "expect_without_ocr": "APPROVE"
+  },
+  {
+   "file": "13_bundled_po_lookup_brightline.pdf",
+   "label": "Bundled lump sum, PO reference used to rebuild the breakdown",
+   "edge_case": "Bundled invoice + PO lookup",
+   "expect": "APPROVE",
+   "expect_without_ocr": "APPROVE"
+  },
+  {
+   "file": "15_gst_inr_sharma.pdf",
+   "label": "India: INR, CGST + SGST, GSTIN, lakh-style 1,18,000.00 numbers",
+   "edge_case": "GST / INR / Indian number format",
+   "expect": "APPROVE",
+   "expect_without_ocr": "APPROVE"
+  },
+  {
+   "file": "16_not_received_apex.pdf",
+   "label": "Invoiced 10 monitors but only 6 received (3-way match)",
+   "edge_case": "Goods receipt (3-way match)",
+   "expect": "REVIEW",
+   "expect_without_ocr": "REVIEW"
+  }
+ ]
+}

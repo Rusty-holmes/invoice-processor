@@ -1,0 +1,4 @@
+# Optional: local OCR for scanned (image-only) PDFs. Uses the maintained RapidOCR package.
+rapidocr>=3.10
+onnxruntime>=1.18
+pypdfium2>=4.30
