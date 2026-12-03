@@ -48,5 +48,12 @@
   ],
   "status": "approved",
   "tax_rate": 0.18
+ },
+ {
+  "id": "V007",
+  "name": "Ying Thai Kitchen",
+  "aliases": ["Ying Thai Kitchen Restaurant"],
+  "status": "approved",
+  "tax_rate": 0.095
  }
 ]

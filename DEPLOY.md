@@ -14,7 +14,7 @@ Recommended: **Render free web service** + a free pinger. Facts below come from 
 1. Put this folder in a **GitHub** repo (`git init`, commit, push). Do not commit `.env`.
 2. Render dashboard: **New + > Blueprint**, pick the repo. It reads `render.yaml` and builds the Dockerfile on the free plan. (Or New + > Web Service > Docker.)
 3. Wait for the build (several minutes). You get `https://invoice-processor-xxxx.onrender.com`.
-4. Open it, click **Run full demo**. All 13 rows should appear (the scanned one shows REVIEW with "OCR not installed" unless you enable remote OCR below).
+4. Open it, click **Run full demo**. All 16 sample rows should appear (scanned documents show REVIEW with "OCR not installed" unless you enable remote OCR below).
 5. **Keep it awake:** create a free monitor at UptimeRobot or cron-job.org that requests `https://YOUR-URL/healthz` every 10 minutes. Without this the first visitor (maybe your interviewer) waits a minute.
 
 ## Turn on Gemini OCR and LLM

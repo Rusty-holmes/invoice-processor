@@ -105,6 +105,13 @@
    "edge_case": "Goods receipt (3-way match)",
    "expect": "REVIEW",
    "expect_without_ocr": "REVIEW"
+  },
+  {
+   "file": "17_scanned_ying_thai_receipt.pdf",
+   "label": "Scanned receipt; no invoice number or buyer PO label (OCR + guarded LLM)",
+   "edge_case": "Scanned POS receipt / missing fields",
+   "expect": "REVIEW",
+   "expect_without_ocr": "REVIEW"
   }
  ]
 }

@@ -11,7 +11,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python run.py                      # opens http://localhost:8000
 ```
-Click **Run full demo** (15 sample invoices). Click any row for the fields, line items, step-by-step trace and the **Output in your format** panel (CSV/JSON download).
+Click **Run full demo** (16 sample documents). Click any row for the fields, line items, step-by-step trace and the **Output in your format** panel (CSV/JSON download).
 Tests: `python -m tests.test_samples`, `python -m tests.test_output`, `python -m tests.test_llm_fallback`.
 
 ## Process map
@@ -27,8 +27,8 @@ Tests: `python -m tests.test_samples`, `python -m tests.test_output`, `python -m
 10. **Bundled invoices** (no item table): the PO's lines explain the total.
 11. **Decision + explanation**: REJECT on a hard failure, REVIEW on any soft one, else APPROVE. People resolve REVIEW items in the UI; the original system decision is kept.
 
-## Edge cases built and tested
-Split PO billing (02, 03, 04) · missing PO, inferred or ambiguous (05, 06) · duplicate in disguise INV2041 vs INV-2041 (07) · scanned image (08) · missing invoice number/date (09) · lookalike vendor (10) · wrong tax/arithmetic/price (11) · wrapped long item names (12) · bundled lump sum explained by the PO (13) · India GST, INR and lakh-style numbers (15) · billed more than received (16).
+## Edge cases included
+Split PO billing (02, 03, 04) · missing PO, inferred or ambiguous (05, 06) · duplicate in disguise INV2041 vs INV-2041 (07) · scanned image (08) · missing invoice number/date (09) · lookalike vendor (10) · wrong tax/arithmetic/price (11) · wrapped long item names (12) · bundled lump sum explained by the PO (13) · India GST, INR and lakh-style numbers (15) · billed more than received (16) · scanned POS receipt with a seller order number that must not be mistaken for a buyer PO or invoice number (17).
 
 ## Your output format
 `data/output_format.json` controls column names, which field feeds each column, date format, decimals and required columns. CSV is one row per line item with the invoice header repeated; JSON is nested. `ready: true` means approved and complete, otherwise `problems` says why.
@@ -38,7 +38,7 @@ Endpoints: `GET /api/invoices/{id}/output(.csv)`, `GET /api/export/approved.csv|
 `output_format.json`, `vendors.json`, `purchase_orders.csv`, `purchase_order_lines.csv`, `goods_receipts.csv`, `config.json`.
 
 ## Optional extras
-- Scans: `pip install -r requirements-ocr.txt`, or `OCR_PROVIDER=gemini` + `GEMINI_API_KEY` for low-memory hosts.
+- Scans: `pip install -r requirements-ocr.txt`, or `OCR_PROVIDER=gemini` + `GEMINI_API_KEY` for low-memory hosts. Sample 17 is a user-provided scanned restaurant receipt and deliberately has no invoice number or buyer PO label; its matching PO is seeded so OCR/LLM behavior and conservative review can be demonstrated.
 - LLM fallback: copy `.env.example` to `.env`; `LLM_PROVIDER=gemini|groq|huggingface|ollama` (or a comma list). Free tiers have small limits that change; Ollama is local.
 - Company mode: `AUTH=basic` plus `python scripts/add_user.py alice approver --limit 25000` for logins, roles, segregation of duties, a tamper-evident audit log and ERP CSV imports. Off by default.
 - Public link: see `DEPLOY.md`.
