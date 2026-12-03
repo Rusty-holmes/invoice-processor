@@ -1,6 +1,7 @@
 {
  "tolerance_pct": 2.0,
  "tolerance_abs": 25.0,
+ "tolerance_max_pct": 5.0,
  "approval_limit": 10000.0,
  "fuzzy_duplicate_days": 30,
  "implied_po_min_confidence": 0.85,

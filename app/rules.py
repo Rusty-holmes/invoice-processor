@@ -89,9 +89,9 @@ def evaluate(fields, lines, items, file_hash, as_of, cfg, trace, exclude_id=None
     rate = v.get("tax_rate") if (vendor_ok and v) else None
     if rate is not None and sub is not None and tax is not None:
         exp = round(sub * rate, 2)
-        if abs(tax - exp) > max(1.0, 0.01 * exp): T("Tax rate", "fail", f"Tax {tax:,.2f} is not {rate:.0%} of {sub:,.2f} (expected {exp:,.2f}); this vendor normally charges {rate:.0%}"); why("review", f"Tax rate differs from this vendor's usual {rate:.0%}.")
-        else: T("Tax rate", "pass", f"Tax {tax:,.2f} = {rate:.0%} of {sub:,.2f}, this vendor's usual rate")
-    elif rate is not None and total is not None and tax is None: T("Tax rate", "info", f"Tax is bundled in the total; at this vendor's usual {rate:.0%} the pre-tax amount would be about {total / (1 + rate):,.2f}")
+        if abs(tax - exp) > max(1.0, 0.01 * exp): T("Tax rate", "fail", f"Tax {tax:,.2f} is not {rate:.1%} of {sub:,.2f} (expected {exp:,.2f}); this vendor normally charges {rate:.1%}"); why("review", f"Tax rate differs from this vendor's usual {rate:.1%}.")
+        else: T("Tax rate", "pass", f"Tax {tax:,.2f} = {rate:.1%} of {sub:,.2f}, this vendor's usual rate")
+    elif rate is not None and total is not None and tax is None: T("Tax rate", "info", f"Tax is bundled in the total; at this vendor's usual {rate:.1%} the pre-tax amount would be about {total / (1 + rate):,.2f}")
 
     # 5. duplicates
     key = None
@@ -120,7 +120,10 @@ def evaluate(fields, lines, items, file_hash, as_of, cfg, trace, exclude_id=None
     else:
         po, ref = None, g("po_number")
         def rem(p): return round(p["amount"] - ledger.billed(p["po_number"], exclude_id) - ledger.pending_billed(p["po_number"], exclude_id), 2)
-        def tol(p): return max(cfg["tolerance_abs"], cfg["tolerance_pct"] / 100 * p["amount"])
+        def tol(p):
+            # A fixed currency tolerance must not exceed a sensible share of a small PO.
+            cap = p["amount"] * cfg.get("tolerance_max_pct", 5.0) / 100
+            return round(min(max(cfg["tolerance_abs"], cfg["tolerance_pct"] / 100 * p["amount"]), cap), 2)
         if ref:
             po = pos.get(ref)
             if not po: T("PO match", "fail", f"{ref} does not exist"); why("review", f"Referenced {ref} was not found in purchase orders.")
@@ -132,7 +135,7 @@ def evaluate(fields, lines, items, file_hash, as_of, cfg, trace, exclude_id=None
         elif total is not None:
             cands = []
             for p in pos.values():
-                if p["vendor_id"] != v["id"] or rem(p) <= tol(p): continue
+                if p["vendor_id"] != v["id"] or rem(p) <= 0.005: continue
                 toks = {w for w in re.findall(r"[a-z]{4,}", p["description"].lower())}
                 ov = len([w for w in toks if w in "\n".join(lines).lower()]) / max(1, len(toks))
                 amt = abs(total - rem(p)) <= tol(p)
@@ -158,7 +161,7 @@ def evaluate(fields, lines, items, file_hash, as_of, cfg, trace, exclude_id=None
                 if total <= r_ + t_:
                     kind_ = "Fully bills the PO" if abs(after) <= t_ else f"Partial billing, {after:,.2f} still open"
                     T("Amount vs PO", "pass", f"Invoice {total:,.2f} vs available {r_:,.2f} after {before:,.2f} approved and {pending:,.2f} awaiting review (tolerance ±{t_:,.2f}). {kind_}")
-                elif r_ <= t_:
+                elif r_ <= 0.005:
                     T("Amount vs PO", "fail", f"{po['po_number']} is fully billed or reserved ({before:,.2f} approved + {pending:,.2f} awaiting review of {po['amount']:,.2f}); this invoice adds {total:,.2f}")
                     why("review", f"{po['po_number']} is fully billed or reserved by invoices awaiting review. This invoice would exceed the available PO balance by {total - r_:,.2f}.")
                 else:
