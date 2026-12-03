@@ -119,7 +119,7 @@ def evaluate(fields, lines, items, file_hash, as_of, cfg, trace, exclude_id=None
     elif not vendor_ok: T("PO match", "info", "Skipped: vendor not confirmed")
     else:
         po, ref = None, g("po_number")
-        def rem(p): return round(p["amount"] - ledger.billed(p["po_number"], exclude_id), 2)
+        def rem(p): return round(p["amount"] - ledger.billed(p["po_number"], exclude_id) - ledger.pending_billed(p["po_number"], exclude_id), 2)
         def tol(p): return max(cfg["tolerance_abs"], cfg["tolerance_pct"] / 100 * p["amount"])
         if ref:
             po = pos.get(ref)
@@ -152,17 +152,17 @@ def evaluate(fields, lines, items, file_hash, as_of, cfg, trace, exclude_id=None
             cur, pcur = g("currency"), po["currency"]
             if cur and cur != pcur: T("Currency", "fail", f"Invoice {cur} vs PO {pcur}"); why("review", f"Currency mismatch: invoice {cur}, PO {pcur}.")
             if total is not None:
-                before, r_, t_ = ledger.billed(po["po_number"], exclude_id), rem(po), tol(po)
+                before, pending, r_, t_ = ledger.billed(po["po_number"], exclude_id), ledger.pending_billed(po["po_number"], exclude_id), rem(po), tol(po)
                 after = round(r_ - total, 2)
-                out["balance"] = {"po_amount": po["amount"], "billed_before": before, "this_invoice": total, "remaining_after": after, "tolerance": round(t_, 2)}
+                out["balance"] = {"po_amount": po["amount"], "billed_before": before, "pending_before": pending, "this_invoice": total, "remaining_after": after, "tolerance": round(t_, 2)}
                 if total <= r_ + t_:
                     kind_ = "Fully bills the PO" if abs(after) <= t_ else f"Partial billing, {after:,.2f} still open"
-                    T("Amount vs PO", "pass", f"Invoice {total:,.2f} vs remaining {r_:,.2f} (tolerance ±{t_:,.2f}). {kind_}")
+                    T("Amount vs PO", "pass", f"Invoice {total:,.2f} vs available {r_:,.2f} after {before:,.2f} approved and {pending:,.2f} awaiting review (tolerance ±{t_:,.2f}). {kind_}")
                 elif r_ <= t_:
-                    T("Amount vs PO", "fail", f"{po['po_number']} is already fully billed ({before:,.2f} of {po['amount']:,.2f}); this invoice adds {total:,.2f}")
-                    why("review", f"{po['po_number']} is already fully billed. This invoice would over-bill it by {total - r_:,.2f}.")
+                    T("Amount vs PO", "fail", f"{po['po_number']} is fully billed or reserved ({before:,.2f} approved + {pending:,.2f} awaiting review of {po['amount']:,.2f}); this invoice adds {total:,.2f}")
+                    why("review", f"{po['po_number']} is fully billed or reserved by invoices awaiting review. This invoice would exceed the available PO balance by {total - r_:,.2f}.")
                 else:
-                    T("Amount vs PO", "fail", f"Invoice {total:,.2f} exceeds remaining {r_:,.2f} by {total - r_:,.2f} (tolerance ±{t_:,.2f})")
+                    T("Amount vs PO", "fail", f"Invoice {total:,.2f} exceeds available {r_:,.2f} (after {before:,.2f} approved + {pending:,.2f} awaiting review) by {total - r_:,.2f} (tolerance ±{t_:,.2f})")
                     why("review", f"Invoice exceeds the remaining PO balance by {total - r_:,.2f}, beyond tolerance.")
 
     if out["po_number"] and not dup_reject:

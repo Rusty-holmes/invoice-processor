@@ -76,12 +76,18 @@ def billed(po, exclude_id=None):
         r = c.execute("SELECT COALESCE(SUM(total),0) s FROM invoices WHERE po_number=? AND final_decision='APPROVE' AND id != ?", (po, exclude_id or -1)).fetchone()
     return round(r["s"], 2)
 
+def pending_billed(po, exclude_id=None):
+    """PO exposure awaiting a human decision; reserve it to avoid double-committing the balance."""
+    with conn() as c:
+        r = c.execute("SELECT COALESCE(SUM(total),0) s FROM invoices WHERE po_number=? AND final_decision='REVIEW' AND id != ?", (po, exclude_id or -1)).fetchone()
+    return round(r["s"], 2)
+
 def po_table():
     vmap = {v["id"]: v["name"] for v in vendors()}
     out = []
     for p in pos().values():
-        b = billed(p["po_number"])
-        out.append({**p, "vendor": vmap.get(p["vendor_id"]), "billed": b, "remaining": round(p["amount"] - b, 2)})
+        b, pending = billed(p["po_number"]), pending_billed(p["po_number"])
+        out.append({**p, "vendor": vmap.get(p["vendor_id"]), "billed": b, "pending_review": pending, "remaining": round(p["amount"] - b - pending, 2)})
     return out
 
 def prior(vendor_id, exclude_id=None):

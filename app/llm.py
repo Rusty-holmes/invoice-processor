@@ -46,6 +46,12 @@ def _call(prompt):
     errs = []
     for p in providers():
         try: return _call_one(p, prompt), p
+        except httpx.HTTPStatusError as e:
+            code = e.response.status_code
+            hint = {400: "check model/request configuration", 401: "API key rejected", 403: "API key permission or billing restriction", 404: "model or endpoint not found", 429: "quota or rate limit reached"}.get(code, "provider returned an HTTP error")
+            errs.append(f"{p}: HTTP {code} ({hint})")
+        except httpx.TimeoutException: errs.append(f"{p}: request timed out")
+        except httpx.RequestError: errs.append(f"{p}: network/connection error")
         except Exception as e: errs.append(f"{p}: {type(e).__name__}")
     raise RuntimeError("; ".join(errs))
 
@@ -114,7 +120,8 @@ CURRENT EXTRACTION:
         observations = data.get("observations")
         if not isinstance(observations, list): raise ValueError("observations must be a list")
     except Exception as e:
-        return "warn", f"Second reading unavailable ({type(e).__name__}); rules decision remains unchanged."
+        cause = str(e)[:180] if isinstance(e, RuntimeError) else type(e).__name__
+        return "warn", f"Second reading unavailable ({cause}); rules decision remains unchanged."
 
     allowed = set(keys) | {"items"}
     flat_text = re.sub(r"\s+", " ", text).casefold()

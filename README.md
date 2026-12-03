@@ -23,7 +23,7 @@ Tests: `python -m tests.test_samples`, `python -m tests.test_output`, `python -m
 6. **Vendor**: approved list, lookalike names, suspended vendors.
 7. **Duplicates**: same file, or same vendor + invoice number ignoring punctuation (reject); same vendor + amount within 30 days (review).
 8. **PO match**: explicit `PO-1234`, or any of the vendor's PO numbers written another way, or inferred from vendor + amount + wording. Ambiguous means a person decides.
-9. **Amount vs PO balance** within a tolerance, so split invoices work; **line items vs PO lines** (price, quantity, not-on-PO); **goods received vs invoiced quantity**; approval limit per currency.
+9. **Amount vs PO balance**: approved invoices and unresolved REVIEW invoices reserve PO value, so separate partial invoices accumulate without spending the balance twice. The configured tolerance allows a small aggregate overage; beyond it the invoice goes to REVIEW for a person (not automatic rejection). **Line items vs PO lines** (price, quantity, not-on-PO); **goods received vs invoiced quantity**; approval limit per currency.
 10. **Bundled invoices** (no item table): the PO's lines explain the total.
 11. **Decision + explanation**: REJECT on a hard failure, REVIEW on any soft one, else APPROVE. People resolve REVIEW items in the UI; the original system decision is kept.
 
