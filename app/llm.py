@@ -29,7 +29,7 @@ def _openai_style(url, key, model, prompt):
 
 def _call_one(p, prompt):
     if p == "gemini":
-        m = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        m = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
         r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent", headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=90,
                        json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}})
         r.raise_for_status(); return r.json()["candidates"][0]["content"]["parts"][0]["text"]

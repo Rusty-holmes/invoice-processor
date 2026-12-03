@@ -18,7 +18,7 @@ Recommended: **Render free web service** + a free pinger. Facts below come from 
 5. **Keep it awake:** create a free monitor at UptimeRobot or cron-job.org that requests `https://YOUR-URL/healthz` every 10 minutes. Without this the first visitor (maybe your interviewer) waits a minute.
 
 ## Turn on Gemini OCR and LLM
-The Render Blueprint selects Gemini for remote OCR on scanned invoices, missing-field extraction, and an advisory second read of eligible REVIEWs. To activate these, create a Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey), then open the existing Render service's **Environment** page and add `GEMINI_API_KEY` as a secret. Save and redeploy. The app status will show the missing-key state until this is set, then `gemini (remote)` for OCR and `gemini` for LLM.
+The Render Blueprint selects Gemini for remote OCR on scanned invoices, missing-field extraction, and an advisory second read of eligible REVIEWs. It uses Google's stable `gemini-3.5-flash-lite` model, which supports PDF input. To activate these, create a Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey), then open the existing Render service's **Environment** page and add `GEMINI_API_KEY` as a secret. Save and redeploy. The app status will show the missing-key state until this is set, then `gemini (remote)` for OCR and `gemini` for LLM.
 
 For eligible REVIEWs, Gemini compares a fresh reading to the extracted values and review findings. The result appears in the step-by-step trace. It is advisory only: it cannot edit invoice fields or change a decision; hard rejects and vendor/duplicate conflicts do not receive this pass.
 

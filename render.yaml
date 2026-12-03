@@ -13,6 +13,6 @@ services:
       - key: LLM_PROVIDER
         value: gemini
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       # Existing Blueprint services need GEMINI_API_KEY added manually in Render's
       # Environment page. Never commit the key. Without it, both features stay off.

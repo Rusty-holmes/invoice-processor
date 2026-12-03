@@ -23,7 +23,7 @@ def remote_gemini(data: bytes):
     import base64, httpx
     if len(data) > 10 * 1024 * 1024: return None, "File too large for remote OCR"
     try:
-        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')}:generateContent",
+        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')}:generateContent",
                        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=90,
                        json={"contents": [{"parts": [{"inline_data": {"mime_type": "application/pdf", "data": base64.b64encode(data).decode()}},
                                                      {"text": "Transcribe all text in this invoice exactly as written. Keep each table row on a single line, in reading order. Output plain text only. Do not add, correct or infer anything."}]}],
