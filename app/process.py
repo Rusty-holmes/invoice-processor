@@ -58,13 +58,20 @@ def analyse(text, h, filename, as_of_d, cfg, trace, ocr_used=False, pages=1, ove
     res = rules.evaluate(fields, lines, items, h, as_of_d, cfg, trace, exclude_id)
     # Only ask for a second opinion when a REVIEW could plausibly come from a misread
     # invoice value. Vendor identity and duplicate warnings remain procurement checks.
-    recoverable = {"Arithmetic", "Line items", "Line arithmetic", "Tax rate", "Date", "Amount vs PO", "Currency", "PO match", "Approval limit"}
+    recoverable = {"Completeness", "Arithmetic", "Line items", "Line arithmetic", "Tax rate", "Date", "Amount vs PO", "Currency", "PO match", "Line items vs PO", "Goods receipt", "Approval limit"}
     recoverable_review = any(t.get("step") in recoverable and t.get("status") == "fail" for t in trace)
     procurement_conflict = any((t.get("step") == "Vendor" and t.get("status") == "fail") or
                                (t.get("step") == "Duplicate" and t.get("status") == "warn") for t in trace)
-    if res["decision"] == "REVIEW" and recoverable_review and not procurement_conflict and not overrides:
-        status, detail = llm.review_extraction(text, fields, items, trace)
-        T("LLM review", status, detail)
+    if res["decision"] == "REVIEW":
+        if overrides:
+            T("LLM review", "info", "Second reading skipped: a person supplied corrections; the full rules were re-run with those values.")
+        elif procurement_conflict:
+            T("LLM review", "info", "Second reading skipped: vendor identity or duplicate checks need procurement review and are not decided by an LLM.")
+        elif recoverable_review:
+            status, detail = llm.review_extraction(text, fields, items, trace)
+            T("LLM review", status, detail)
+        else:
+            T("LLM review", "info", "Second reading skipped: this REVIEW has no extraction-related failed check for the LLM to verify; the rules decision stands.")
     T("Decision", {"APPROVE": "pass", "REVIEW": "warn", "REJECT": "fail"}[res["decision"]], f"{res['decision']}: {res['headline']}")
     res.update(trace=trace, fields=fields, items=items, filename=filename, text=text[:30000], as_of=as_of_d.isoformat(), ms=round((time.time() - t0) * 1000))
     if exclude_id: ledger.update(exclude_id, res); ledger.audit("corrected", exclude_id, f"now {res['decision']}"); res["id"] = exclude_id
