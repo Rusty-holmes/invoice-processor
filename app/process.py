@@ -5,15 +5,23 @@ from . import extract, ocr, llm, rules, ledger
 
 REQUIRED = ("invoice_number", "invoice_date", "total")
 
+class Trace(list):
+    """Trace list that publishes each appended stage as soon as the pipeline reaches it."""
+    def __init__(self, on_event=None):
+        super().__init__(); self.on_event = on_event
+    def append(self, event):
+        super().append(event)
+        if self.on_event: self.on_event({"type": "stage", **event})
+
 def _early(decision, headline, reasons, trace, filename, h):
     r = {"decision": decision, "headline": headline, "reasons": reasons, "trace": trace, "fields": {}, "items": [], "po_number": None, "po_match": "none", "balance": None,
          "vendor_id": None, "vendor_name": None, "invoice_key": None, "filename": filename}
     r["id"] = ledger.save(r, filename, h); return r
 
-def process(data: bytes, filename: str = "invoice.pdf", as_of: str | None = None):
+def process(data: bytes, filename: str = "invoice.pdf", as_of: str | None = None, on_event=None):
     ledger.init(); cfg = ledger.config()
     as_of_d = date.fromisoformat(as_of) if as_of else date.today()
-    trace = []; T = lambda s, st, d: trace.append({"step": s, "status": st, "detail": d})
+    trace = Trace(on_event); T = lambda s, st, d: trace.append({"step": s, "status": st, "detail": d})
     h = hashlib.sha256(data).hexdigest()
     T("Ingest", "info", f"{filename}, {max(1, len(data) // 1024)} KB, as-of date {as_of_d}")
     if not data[:5] == b"%PDF-":
@@ -78,9 +86,9 @@ def analyse(text, h, filename, as_of_d, cfg, trace, ocr_used=False, pages=1, ove
     else: res["id"] = ledger.save(res, filename, h)
     return res
 
-def reprocess(inv_id, overrides, as_of=None):
+def reprocess(inv_id, overrides, as_of=None, on_event=None):
     """Re-run all checks on a stored invoice after a person fixes fields (the human-in-the-loop path)."""
     ledger.init(); rec = ledger.get(inv_id)
     if not rec: raise KeyError(inv_id)
-    old = __import__("json").loads(rec["result"]); trace = [{"step": "Ingest", "status": "info", "detail": f"Re-check of {rec['filename']} using stored text"}]
+    old = __import__("json").loads(rec["result"]); trace = Trace(on_event); trace.append({"step": "Ingest", "status": "info", "detail": f"Re-check of {rec['filename']} using stored text"})
     return analyse(old["text"], rec["file_hash"], rec["filename"], date.fromisoformat(as_of or old.get('as_of') or date.today().isoformat()), ledger.config(), trace, overrides=overrides, exclude_id=inv_id, actor=ledger.user()["name"])

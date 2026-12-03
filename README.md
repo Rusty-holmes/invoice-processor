@@ -11,7 +11,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python run.py                      # opens http://localhost:8000
 ```
-Click **Run full demo** (16 sample documents). Click any row for the fields, line items, step-by-step trace and the **Output in your format** panel (CSV/JSON download).
+Click **Run full demo** (16 sample documents). Uploads, sample runs, corrections, and the full demo stream each process stage into a live timeline while work is executing. Afterward, the full execution report stays collapsed until opened; the dashboard keeps history, decisions, and structured outputs available. Click any demo row for extracted fields, line items, and its report.
 Tests: `python -m tests.test_samples`, `python -m tests.test_output`, `python -m tests.test_llm_fallback`.
 
 ## Process map

@@ -1,9 +1,9 @@
-import base64, csv, hashlib, hmac, io, json, os, re, time, uuid
+import asyncio, base64, csv, hashlib, hmac, io, json, os, re, time, uuid
 from collections import defaultdict
 from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi import Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from . import ledger, llm, ocr, output
@@ -52,7 +52,7 @@ async def session_and_limits(request: Request, call_next):
         sid = request.cookies.get("sid"); new = not (sid and re.fullmatch(r"[a-f0-9]{32}", sid))
         if new: sid = uuid.uuid4().hex; ledger.cleanup_sessions()
         ledger.use_session(sid)
-    if request.method == "POST" and path.startswith(("/api/process", "/api/demo", "/api/pos/import")):   # protects free APIs and upload resources from abuse
+    if request.method == "POST" and path.startswith(("/api/process", "/api/demo", "/api/run/", "/api/pos/import")):   # protects free APIs and upload resources from abuse
         ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
         HITS[ip] = [t for t in HITS[ip] if time.time() - t < 3600]
         if len(HITS[ip]) >= RATE: return JSONResponse({"detail": "Rate limit reached for this hour. Please try again later."}, 429)
@@ -203,6 +203,57 @@ def status(): return {"llm": llm.provider() or "off (rules only)", "ocr": ocr.en
 
 @app.get("/api/samples")
 def samples(): return manifest()["samples"]
+
+def _event_stream(work):
+    """Run work off the event loop and stream progress events as server-sent events."""
+    async def generate():
+        loop = asyncio.get_running_loop(); events = asyncio.Queue()
+        def emit(event): loop.call_soon_threadsafe(events.put_nowait, event)
+        def runner():
+            try: emit({"type": "complete", "result": work(emit)})
+            except HTTPException as e: emit({"type": "error", "status": e.status_code, "detail": e.detail})
+            except Exception as e: emit({"type": "error", "status": 500, "detail": f"Run failed ({type(e).__name__}). Check server logs for details."})
+            finally: emit(None)
+        task = asyncio.create_task(asyncio.to_thread(runner))
+        while True:
+            try: event = await asyncio.wait_for(events.get(), timeout=15)
+            except asyncio.TimeoutError:
+                yield ": keep-alive\n\n"; continue
+            if event is None: break
+            yield "data: " + json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n\n"
+        await task
+    return StreamingResponse(generate(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
+
+@app.post("/api/run/upload")
+async def stream_upload(file: UploadFile = File(...)):
+    data = await file.read()
+    if len(data) > MAX_MB * 1024 * 1024: raise HTTPException(413, f"File over {MAX_MB} MB")
+    return _event_stream(lambda emit: process(data, file.filename or "invoice.pdf", on_event=emit))
+
+@app.post("/api/run/sample/{name}")
+def stream_sample(name: str):
+    p = SAMPLES / Path(name).name
+    if not p.exists(): raise HTTPException(404, "no such sample")
+    return _event_stream(lambda emit: process(p.read_bytes(), p.name, manifest()["as_of"], on_event=emit))
+
+@app.post("/api/run/invoices/{i}/correct")
+def stream_correct(i: int, c: Correct):
+    allowed = {"invoice_number", "invoice_date", "total", "po_number", "currency"}
+    f = {k: (float(v) if k == "total" and v not in (None, "") else v) for k, v in c.fields.items() if k in allowed}
+    return _event_stream(lambda emit: reprocess(i, f, on_event=emit))
+
+@app.post("/api/run/demo")
+def stream_demo():
+    if AUTH: raise HTTPException(403, "Demo is disabled in company mode")
+    ledger.init(); ledger.reset(); results = []
+    def work(emit):
+        for s in manifest()["samples"]:
+            emit({"type": "sample_started", "file": s["file"], "label": s["label"]})
+            r = process((SAMPLES / s["file"]).read_bytes(), s["file"], manifest()["as_of"], on_event=lambda stage: emit({**stage, "file": s["file"]}))
+            row = {"file": s["file"], "label": s["label"], "edge_case": s["edge_case"], "decision": r["decision"], "headline": r["headline"], "id": r["id"]}
+            results.append(row); emit({"type": "sample_result", **row})
+        return results
+    return _event_stream(work)
 
 @app.get("/api/pos")
 def pos(): ledger.init(); return ledger.po_table()
