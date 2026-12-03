@@ -2,31 +2,35 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoice Processor</title>
 <style>
-:root{--bg:#f4f5f2;--card:#fff;--tx:#1b2320;--mu:#65706b;--bd:#dde2dd;--ac:#1d5c4a;--ok:#177a4a;--wa:#a8610a;--er:#b3261e}
-@media(prefers-color-scheme:dark){:root{--bg:#101614;--card:#18201d;--tx:#e8eeea;--mu:#93a19a;--bd:#2a3631;--ac:#5cc4a0;--ok:#4cc38a;--wa:#e5a54b;--er:#f07a72}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{padding:14px 22px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
-h1{font-size:19px;margin:0}h2{font-size:14px;margin:0 0 8px}.mu{color:var(--mu)}.sm{font-size:13px}
-main{max-width:1280px;margin:auto;padding:16px 22px 40px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+:root{color-scheme:light;--bg:#f5f3e9;--card:#fffef8;--tx:#12231f;--mu:#50645d;--bd:#19332d;--ac:#315d53;--ok:#18704b;--wa:#8a5000;--er:#bd392b;--coral:#f04431;--shadow:#aa3529}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:18px}body{margin:0;background-color:var(--bg);background-image:radial-gradient(#183b3210 .7px,transparent .7px);background-size:8px 8px;color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--ac);color:#fffdf5;padding:18px max(24px,calc((100vw - 1480px)/2));border-bottom:3px solid var(--tx);display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+h1{font-size:clamp(22px,2.2vw,30px);line-height:1.1;margin:0;font-weight:850;letter-spacing:-.04em}h2{font-size:16px;line-height:1.3;margin:0 0 10px;font-weight:750;letter-spacing:-.01em}.mu{color:var(--mu)}header .mu{color:#e0eee8}.sm{font-size:13px}
+header>div:first-child{display:grid;gap:5px}.headnav{display:flex;gap:18px;align-items:center;margin-top:14px;font-size:13px;font-weight:700}.headnav a{color:#fffdf5;text-decoration-thickness:1px;text-underline-offset:4px}.headnav a:hover{color:#ffcfb9}
+main{max-width:1480px;margin:auto;padding:24px clamp(16px,3vw,42px) 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:20px;align-items:start}
 @media(max-width:960px){main{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:12px}
-button,.btn{font:inherit;padding:7px 13px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
-button.pr{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}button:disabled{opacity:.5}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.drop{border:2px dashed var(--bd);border-radius:8px;padding:16px;text-align:center;color:var(--mu)}.drop.on{border-color:var(--ac)}
-.banner{border-radius:8px;padding:14px;border:2px solid}.APPROVE{color:var(--ok)}.REVIEW{color:var(--wa)}.REJECT{color:var(--er)}
+.card{background:var(--card);border:1.5px solid var(--bd);border-radius:2px;padding:18px;margin-bottom:16px;box-shadow:3px 3px 0 #19332d12}
+button,.btn{font:inherit;font-size:14px;font-weight:650;padding:9px 14px;border-radius:2px;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:40px;text-decoration:none}
+button:hover,.btn:hover{background:#e8eee8}button.pr{background:var(--coral);border-color:var(--tx);color:#171d19;font-weight:800;box-shadow:3px 3px 0 var(--shadow)}button.pr:hover{background:#ff624e}button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,a:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:3px solid #f04431;outline-offset:3px}
+a{color:#174d40;text-decoration-color:#66847a;text-decoration-thickness:1px;text-underline-offset:3px;font-weight:650}a:hover{color:#a72f23;text-decoration-color:currentColor}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed #6b847b;border-radius:2px;padding:22px;text-align:center;color:var(--mu);background:#f6f7f0}.drop.on{border-color:var(--coral);background:#fff3ed}
+.banner{border-radius:2px;padding:18px;border:2px solid}.APPROVE{color:var(--ok)}.REVIEW{color:var(--wa)}.REJECT{color:var(--er)}
 .banner b{font-size:22px}.banner p{margin:4px 0 0;color:var(--tx)}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mu);font-weight:500}.wrap{overflow-x:auto}
 .tr{display:grid;grid-template-columns:20px 130px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px}
 .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--mu)}.pass .dot{background:var(--ok)}.fail .dot{background:var(--er)}.warn .dot{background:var(--wa)}
 .bar{height:10px;border-radius:5px;background:var(--bd);overflow:hidden;display:flex}.bar i{display:block;height:100%}
-.tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
-.kpi{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 14px}.kpi b{font-size:20px;display:block}.flag{color:var(--er)}.pill{cursor:pointer}.sel{background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.tag{font-size:12px;padding:2px 8px;border-radius:2px;border:1px solid currentColor;white-space:nowrap}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:2px;padding:10px 14px}.kpi b{font-size:20px;display:block}.flag{color:var(--er)}.pill{cursor:pointer}.sel{background:#e3ece5;box-shadow:inset 4px 0 0 var(--coral)}
+#history,#purchase-orders,#out{scroll-margin-top:18px}#history>h2 a{display:inline-block;margin-left:8px}#history>h2 a, #purchase-orders a{color:#174d40}#history>h2 a:hover, #purchase-orders a:hover{color:#a72f23}
+.back-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.back-top{position:fixed;right:20px;bottom:18px;z-index:5;background:var(--ac);color:white;border:2px solid var(--tx);box-shadow:3px 3px 0 var(--shadow)}
 #err{color:var(--er)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
-<header><div><h1>Invoice Processor</h1><span class="mu sm">PDF in, reasoned decision out. Nothing is paid from here.</span></div><div class="row sm mu" id="status"></div></header>
-<main>
+<header id="top"><div><h1>Invoice Processor</h1><span class="mu sm">PDF in, reasoned decision out. Nothing is paid from here.</span><nav class="headnav" aria-label="Page sections"><a href="#workspace">Workspace</a><a href="#history">History</a><a href="#purchase-orders">Purchase orders</a></nav></div><div class="row sm mu" id="status"></div></header>
+<main id="workspace">
 <div>
  <div class="card"><div class="row">
   <button class="pr" id="demo">Run full demo (15 samples)</button>
@@ -36,16 +40,17 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
   <div class="row sm" style="margin-top:8px"><button id="connect-email" type="button" aria-expanded="false" aria-controls="email-note">Connect to email inbox</button><span id="email-note" class="mu" role="status" hidden>Email inbox connection is planned for a future version. For now, upload a PDF invoice here.</span></div>
   <div id="err" class="sm" role="alert"></div></div>
  <div id="kpi" class="row" style="margin-bottom:12px"></div>
- <div id="out"></div>
- <div class="card"><h2>History <a class="sm" href="/api/export/approved.csv">Export approved (CSV)</a> · <a class="sm" href="/api/export/approved.json">JSON</a> ·  <span class="mu sm">click a row for the full trace</span></h2><div class="wrap"><table id="hist"></table></div></div>
+ <div id="out" tabindex="-1" aria-live="polite"></div>
+ <div class="card" id="history"><h2>History <a class="sm" href="/api/export/approved.csv">Export approved (CSV)</a> · <a class="sm" href="/api/export/approved.json">JSON</a> ·  <span class="mu sm">click a row for the full trace</span></h2><div class="wrap"><table id="hist"></table></div></div>
 </div>
-<div><div class="card"><h2>Purchase orders</h2>
+<div><div class="card" id="purchase-orders"><h2>Purchase orders</h2>
  <p class="sm mu">Upload a procurement CSV before processing invoices. Use one row per PO, or one row per PO line. This browser has its own private demo data; free-host restarts can clear it.</p>
  <p class="sm mu">Required: <code>po_number, vendor_name, vendor_status, po_description, po_amount, currency</code>. Optional vendor and line columns are in the template.</p>
  <div class="row sm"><label class="btn">Choose PO CSV<input type="file" id="po-file" accept=".csv,text/csv"></label><button id="po-import" type="button">Import POs</button><a class="sm" href="/static/purchase_orders_template.csv" download>Download template</a></div>
  <div id="po-note" class="sm mu" role="status" style="margin:8px 0"></div><div id="pos"></div></div>
 <div class="card sm mu"><b>Decision meaning</b><br><span class="APPROVE">APPROVE</span> all checks passed.<br><span class="REVIEW">REVIEW</span> a person must look; use the buttons in History.<br><span class="REJECT">REJECT</span> do not pay (duplicate, blocked vendor).</div></div>
 </main>
+<a class="btn back-top" href="#top">Back to top ↑</a>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),fm=n=>n==null?"":Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const j=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.statusText);return r.json()};
@@ -60,7 +65,8 @@ async function fix(id){const g=k=>$("c_"+k).value.trim();run(async()=>{const r=a
 async function res(id,a){const n=prompt(`Note for the audit trail (optional) for ${a}:`,"")??"";await j(`/api/invoices/${id}/resolve`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:a,note:n})});await refresh();show(id)}
 async function show(id){sel=id;const r=await j("/api/invoices/"+id);render(r);refresh()}
 function render(r){const f=r.fields||{},b=r.balance;const fin=r.final_decision||r.decision;
- let h=`<div class="banner ${fin}" style="border-color:currentColor"><b>${fin}</b>${fin!==r.decision?` <span class="mu">(system said ${r.decision}; resolved by a person${r.note?": "+esc(r.note):""})</span>`:""}<p>${esc(r.headline)}</p>${(r.reasons||[]).length>1||(r.reasons||[]).length&&r.decision==="APPROVE"?"":""}</div>`;
+ let h=r.id?`<div class="back-row"><a class="btn" href="#history">← Back to history</a><span class="mu sm">Report #${r.id} · ${esc(r.filename)}</span></div>`:"";
+ h+=`<div class="banner ${fin}" style="border-color:currentColor"><b>${fin}</b>${fin!==r.decision?` <span class="mu">(system said ${r.decision}; resolved by a person${r.note?": "+esc(r.note):""})</span>`:""}<p>${esc(r.headline)}</p>${(r.reasons||[]).length>1||(r.reasons||[]).length&&r.decision==="APPROVE"?"":""}</div>`;
  if((r.reasons||[]).length>1)h+=`<div class="card"><h2>All reasons</h2>${r.reasons.map(x=>`<div class="sm"><span class="${x.sev==="reject"?"REJECT":"REVIEW"}">●</span> ${esc(x.text)}</div>`).join("")}</div>`;
  h+=`<div class="card" id="outbox"><h2>Output in your format</h2><span class="mu sm">Loading…</span></div>`;
  const rows=Object.entries(f).map(([k,v])=>`<tr><td>${esc(k.replace("_"," "))}</td><td><b>${esc(typeof v.value==="number"?fm(v.value):v.value)}</b></td><td class="mu">${esc(v.source)}</td><td>${Math.round(v.conf*100)}%</td><td class="mu">${esc(v.evidence)}</td></tr>`).join("");
@@ -70,7 +76,7 @@ function render(r){const f=r.fields||{},b=r.balance;const fin=r.final_decision||
  if(b)h+=`<div class="sm" style="margin-top:10px">PO ${fm(b.po_amount)} · billed before ${fm(b.billed_before)} · this invoice ${fm(b.this_invoice)} · <b>remaining after ${fm(b.remaining_after)}</b> (tolerance ±${fm(b.tolerance)})</div>`;
  if(r.decision==="REVIEW"&&fin==="REVIEW"&&r.id){const v=k=>esc(f[k]?.value??"");h+=`</div><div class="card"><h2>Fix what the system got wrong, then re-check</h2><div class="row sm"><label>Invoice no <input id="c_invoice_number" value="${v("invoice_number")}" size="14"></label><label>Date <input id="c_invoice_date" value="${v("invoice_date")}" size="11"></label><label>Total <input id="c_total" value="${v("total")}" size="10"></label><label>PO <input id="c_po_number" value="${r.po_number||v("po_number")}" size="9"></label><button onclick="fix(${r.id})">Re-run all checks</button></div><div class="mu sm">Your edits are marked "human" and logged in the audit trail. Every rule runs again.</div>`}
  h+=`</div><div class="card"><h2>What happened, step by step</h2>${(r.trace||[]).map(t=>`<div class="tr ${t.status}"><span class="dot"></span><b>${esc(t.step)}</b><span>${esc(t.detail)}</span></div>`).join("")}</div>`;
- $("out").innerHTML=h;if(r.id)loadOut(r.id)}
+ $("out").innerHTML=h;if(r.id)loadOut(r.id);requestAnimationFrame(()=>{$("out").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});$("out").focus({preventScroll:true})})}
 async function loadOut(id){try{const o=await j(`/api/invoices/${id}/output`);$("outbox").innerHTML=`<h2>Output in your format <span class="tag mu">${esc(o.format)}</span> <span class="tag ${o.ready?"APPROVE":"REVIEW"}">${o.ready?"ready to import":"not ready"}</span></h2>${o.problems.length?`<div class="sm REVIEW">${o.problems.map(esc).join("<br>")}</div>`:""}<div class="wrap"><table><tr>${Object.keys(o.header).map(k=>`<th>${esc(k)}</th>`).join("")}</tr><tr>${Object.values(o.header).map(v=>`<td>${esc(v??"")}</td>`).join("")}</tr></table></div>${o.lines.length?`<div class="wrap" style="margin-top:8px"><table><tr>${Object.keys(o.lines[0]).map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${o.lines.map(l=>`<tr>${Object.values(l).map(v=>`<td>${esc(v??"")}</td>`).join("")}</tr>`).join("")}</table></div>`:""}<div class="row" style="margin-top:8px"><a class="btn" href="/api/invoices/${id}/output.csv">Download CSV</a><a class="btn" href="/api/invoices/${id}/output" target="_blank">View JSON</a></div>`}catch(e){}}
 async function run(fn){$("err").textContent="";document.querySelectorAll("button").forEach(b=>b.disabled=true);try{await fn()}catch(e){$("err").textContent=e.message}document.querySelectorAll("button").forEach(b=>b.disabled=false);refresh()}
 $("demo").onclick=()=>run(async()=>{const d=await j("/api/demo",{method:"POST"});$("out").innerHTML=`<div class="card"><h2>Demo results</h2><div class="wrap"><table><tr><th>Sample</th><th>Scenario</th><th>Decision</th><th>Why</th></tr>${d.map(x=>`<tr class="pill" onclick="show(${x.id})"><td>${esc(x.file)}</td><td>${esc(x.label)}${x.edge_case?`<br><span class="tag mu">${esc(x.edge_case)}</span>`:""}</td><td class="${x.decision}"><b>${x.decision}</b></td><td>${esc(x.headline)}</td></tr>`).join("")}</table></div></div>`});
