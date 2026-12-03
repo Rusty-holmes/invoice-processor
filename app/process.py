@@ -56,6 +56,15 @@ def analyse(text, h, filename, as_of_d, cfg, trace, ocr_used=False, pages=1, ove
         for s_, st, d in lt: T(s_, st, d)
 
     res = rules.evaluate(fields, lines, items, h, as_of_d, cfg, trace, exclude_id)
+    # Only ask for a second opinion when a REVIEW could plausibly come from a misread
+    # invoice value. Vendor identity and duplicate warnings remain procurement checks.
+    recoverable = {"Arithmetic", "Line items", "Line arithmetic", "Tax rate", "Date", "Amount vs PO", "Currency", "PO match", "Approval limit"}
+    recoverable_review = any(t.get("step") in recoverable and t.get("status") == "fail" for t in trace)
+    procurement_conflict = any((t.get("step") == "Vendor" and t.get("status") == "fail") or
+                               (t.get("step") == "Duplicate" and t.get("status") == "warn") for t in trace)
+    if res["decision"] == "REVIEW" and recoverable_review and not procurement_conflict and not overrides:
+        status, detail = llm.review_extraction(text, fields, items, trace)
+        T("LLM review", status, detail)
     T("Decision", {"APPROVE": "pass", "REVIEW": "warn", "REJECT": "fail"}[res["decision"]], f"{res['decision']}: {res['headline']}")
     res.update(trace=trace, fields=fields, items=items, filename=filename, text=text[:30000], as_of=as_of_d.isoformat(), ms=round((time.time() - t0) * 1000))
     if exclude_id: ledger.update(exclude_id, res); ledger.audit("corrected", exclude_id, f"now {res['decision']}"); res["id"] = exclude_id

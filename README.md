@@ -18,7 +18,7 @@ Tests: `python -m tests.test_samples`, `python -m tests.test_output`, `python -m
 1. **Ingest**: must be a readable PDF; corrupt or encrypted files go to REVIEW.
 2. **Text**: machine-readable text, or OCR for scans (optional). No OCR available means REVIEW with that reason.
 3. **Extract** (rules): vendor, invoice number, date, due date, PO, currency, subtotal, tax (including split CGST/SGST), total, GSTIN, line items including descriptions wrapped over several lines. Indian number grouping (1,18,000.00) supported.
-4. **Fallback ladder**: rules, then an optional free LLM only for what rules missed (every value must be verifiable in the invoice text or it is discarded), then a person fixes it in the UI and every check re-runs.
+4. **Fallback ladder**: rules, then an optional free LLM for missing fields or a second, advisory reading of recoverable REVIEWs. The second reading checks invoice fields against source text and appears in the trace; it never edits extracted values or changes the decision. Unsupported claims are discarded. Hard REJECTs and procurement identity/duplicate conflicts are not sent for this second pass. A person can correct a REVIEW in the UI and every check re-runs.
 5. **Validate**: required fields, subtotal + tax = total, line arithmetic, dates, tax rate vs the vendor's usual rate.
 6. **Vendor**: approved list, lookalike names, suspended vendors.
 7. **Duplicates**: same file, or same vendor + invoice number ignoring punctuation (reject); same vendor + amount within 30 days (review).
